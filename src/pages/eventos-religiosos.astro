@@ -7,6 +7,12 @@ const submitUrl = config.forms['lead-form']?.webhooks[0] ?? '';
 const project   = config.project_slug;
 const P = 'https://media.dmove.com.br/clients/sagrado-coracao/photos';
 const V = 'https://media.dmove.com.br/clients/sagrado-coracao/videos';
+const faq = [
+  { pergunta: 'Qual é o número mínimo e máximo de pessoas que a Casa recebe?', resposta: 'A Casa Sagrado Coração de Jesus recebe grupos de 10 a 130 pessoas, conforme o formato do encontro e a estrutura necessária.' },
+  { pergunta: 'Quais tipos de eventos religiosos podem ser realizados na Casa?', resposta: 'Recebemos retiros espirituais, encontros de paróquias e pastorais, formações religiosas, encontros de jovens, casais e famílias, além de momentos de oração e convivência.' },
+  { pergunta: 'A Casa oferece hospedagem para os participantes?', resposta: 'Sim. A Casa conta com 62 quartos, distribuídos entre acomodações individuais, duplas twin e de casal.' },
+  { pergunta: 'Quais espaços estão disponíveis para os encontros?', resposta: 'A estrutura inclui capela, salas e auditórios equipados, salas de apoio, refeitório e áreas verdes.' },
+];
 ---
 
 <Base
@@ -46,8 +52,8 @@ const V = 'https://media.dmove.com.br/clients/sagrado-coracao/videos';
 
   <div class="er-container er-hero__grade">
     <div class="er-hero__texto">
-      <h1 class="er-titulo er-titulo--grande er-anima-entrada"><span class="er-destaque">Casa de retiro em São Paulo</span> <br class="er-br-desktop" />para viver a fé e <br class="er-br-desktop" />fortalecer vínculos.</h1>
-      <p class="er-hero__paragrafo er-anima-entrada">Espaço para retiro espiritual de paróquias, <br class="er-br-desktop" />pastorais, jovens, crisma e casais, com capela, <br class="er-br-desktop" />natureza e hospedagem no mesmo lugar.</p>
+      <h1 class="er-titulo er-titulo--grande er-anima-entrada"><span class="er-destaque">Um espaço de paz</span> <br class="er-br-desktop" />para viver a fé e <br class="er-br-desktop" />fortalecer vínculos.</h1>
+      <p class="er-hero__paragrafo er-anima-entrada">Retiros, encontros e formações religiosas em <br class="er-br-desktop" />uma Casa que acolhe grupos há décadas, com <br class="er-br-desktop" />natureza, hospedagem e estrutura para <br class="er-br-desktop" />grupos de 10 a 130 pessoas.</p>
       <a class="er-botao er-hero__cta er-anima-entrada" href="#contato">Solicite orçamento</a>
       <button class="er-hero__whats er-anima-entrada" type="button" onclick="event.stopPropagation(); window.openWaPopup?.('er-hero')">
         <svg aria-hidden="true"><use href="#icone-whatsapp"/></svg>
@@ -140,8 +146,8 @@ const V = 'https://media.dmove.com.br/clients/sagrado-coracao/videos';
     <div class="er-experiencia__texto">
       <span class="er-legenda er-revela"><svg class="er-cruz"><use href="#cruz"/></svg> Experiência 360°</span>
       <h2 class="er-titulo er-titulo--secao er-titulo--escuro er-revela">Tudo para reunir seu grupo em <span class="er-destaque">um só lugar.</span></h2>
-      <p class="er-revela er-atraso-1"><span class="er-so-desktop">A Casa Sagrado Coração de Jesus é uma casa de retiro <br class="er-br-desktop" />da Associação Madre Cabrini, na Zona Sul de São Paulo, <br class="er-br-desktop" />com estrutura para diferentes momentos da jornada do seu grupo. <br class="er-br-desktop" />Reúna participantes para retiros, formações e <br class="er-br-desktop" />encontros religiosos com salas equipadas, <br class="er-br-desktop" />capela, áreas verdes, hospedagem e <br class="er-br-desktop" />refeições no mesmo local.</span><span class="er-so-mobile">A Casa Sagrado Coração de Jesus é uma casa de retiro da Associação Madre Cabrini, na Zona Sul de São Paulo, que reúne salas equipadas, capela, áreas verdes, hospedagem e refeições no mesmo local.</span></p>
-      <p class="er-revela er-atraso-2">Uma experiência de acolhimento que respeita <br class="er-br-desktop" />a proposta de cada grupo e valoriza o tempo <br class="er-br-desktop" />dedicado à fé, à partilha e ao aprendizado.</p>
+      <p class="er-revela er-atraso-1"><span class="er-so-desktop">A Casa Sagrado Coração de Jesus, que faz parte <br class="er-br-desktop" />da Associação Madre Cabrini, oferece estrutura <br class="er-br-desktop" />para diferentes momentos da jornada do seu grupo. <br class="er-br-desktop" />Reúna participantes para retiros, formações e <br class="er-br-desktop" />encontros religiosos com salas equipadas, <br class="er-br-desktop" />capela, áreas verdes, hospedagem e <br class="er-br-desktop" />refeições no mesmo local.</span><span class="er-so-mobile">A Casa Sagrado Coração de Jesus, que faz parte da Associação Madre Cabrini, reúne salas equipadas, capela, áreas verdes, hospedagem e refeições no mesmo local.</span></p>
+      <p class="er-revela er-atraso-2">A Casa recebe grupos de 10 a 130 pessoas, <br class="er-br-desktop" />em uma experiência de acolhimento que respeita <br class="er-br-desktop" />a proposta de cada encontro e valoriza o tempo <br class="er-br-desktop" />dedicado à fé, à partilha e ao aprendizado.</p>
     </div>
     <div class="er-experiencia__moldura er-revela er-atraso-1">
       <div class="er-video" data-video>
@@ -379,6 +385,24 @@ const V = 'https://media.dmove.com.br/clients/sagrado-coracao/videos';
   </div>
 </section>
 
+<!-- FAQ -->
+<section class="er-faq" id="duvidas">
+  <div class="er-container">
+    <div class="er-faq__cabecalho">
+      <span class="er-legenda er-legenda--centro er-revela"><svg class="er-cruz"><use href="#cruz"/></svg> FAQ</span>
+      <h2 class="er-titulo er-titulo--secao er-titulo--escuro er-revela">Dúvidas <span class="er-destaque">frequentes</span></h2>
+    </div>
+    <div class="er-faq__lista er-revela er-atraso-1">
+      {faq.map(({ pergunta, resposta }) => (
+        <details class="er-faq__item" name="er-faq">
+          <summary>{pergunta}</summary>
+          <p>{resposta}</p>
+        </details>
+      ))}
+    </div>
+  </div>
+</section>
+
 <!-- 10 · CONTATO -->
 <section class="er-contato" id="contato">
   <div class="er-container er-contato__grade">
@@ -481,10 +505,10 @@ const V = 'https://media.dmove.com.br/clients/sagrado-coracao/videos';
 /* Reset local */
 .er-hero, .er-autoridade, .er-experiencia, .er-espacos, .er-eventos,
 .er-hospedagem, .er-gastronomia, .er-depoimentos, .er-galeria,
-.er-contato, .er-rodape,
+.er-faq, .er-contato, .er-rodape,
 .er-hero *, .er-autoridade *, .er-experiencia *, .er-espacos *,
 .er-eventos *, .er-hospedagem *, .er-gastronomia *, .er-depoimentos *,
-.er-galeria *, .er-contato *, .er-rodape * {
+.er-galeria *, .er-faq *, .er-contato *, .er-rodape * {
   box-sizing: border-box;
 }
 
@@ -861,6 +885,27 @@ const V = 'https://media.dmove.com.br/clients/sagrado-coracao/videos';
 .er-lightbox__fechar { top: 20px; right: 20px; }
 .er-lightbox__anterior { left: 20px; top: 50%; transform: translateY(-50%); }
 .er-lightbox__proxima { right: 20px; top: 50%; transform: translateY(-50%); }
+
+/* ===== FAQ ===== */
+.er-faq { padding: var(--er-secao) 0; background: var(--er-creme-escuro); }
+.er-faq__cabecalho { text-align: center; margin-bottom: clamp(32px, 4vw, 56px); }
+.er-faq h2 { margin: 20px auto 0; }
+.er-faq__lista { max-width: 820px; margin: 0 auto; border-top: 1px solid var(--er-linha); }
+.er-faq__item { border-bottom: 1px solid var(--er-linha); }
+.er-faq__item summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 22px 4px;
+  font: 600 clamp(1.08rem, 1.5vw, 1.3rem)/1.3 var(--er-fonte-titulo); color: var(--er-marinho);
+  cursor: pointer; list-style: none;
+}
+.er-faq__item summary::-webkit-details-marker { display: none; }
+.er-faq__item summary::after {
+  content: ""; flex: none; width: 10px; height: 10px; margin-right: 4px;
+  border-right: 2px solid var(--er-ouro); border-bottom: 2px solid var(--er-ouro);
+  transform: translateY(-25%) rotate(45deg); transition: transform .3s var(--er-transicao);
+}
+.er-faq__item[open] summary::after { transform: translateY(25%) rotate(225deg); }
+.er-faq__item summary:focus-visible { outline: 2px solid var(--er-ouro); outline-offset: 2px; }
+.er-faq__item p { margin: 0; padding: 0 40px 24px 4px; font-size: clamp(1rem, 1.2vw, 1.1rem); line-height: 1.5; color: var(--er-texto-suave); }
 
 /* ===== 10 · CONTATO ===== */
 .er-contato { position: relative; padding: var(--er-secao) 0; background: var(--er-marinho); color: var(--er-texto-claro); overflow: hidden; }
