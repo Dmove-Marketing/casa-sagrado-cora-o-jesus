@@ -1,9 +1,10 @@
 // Teste do container no site real (build + astro preview), sem GTM e sem lead real.
 // Uso: npm run build && node docs/gtm/testar.mjs [porta] [container.json]
 //   porta padrão 4406; container padrão docs/gtm/GTM-modelo-dmove-astro-v2.json (ou o JSON do cliente)
-//   Testa todo form[data-form-id] de todas as páginas do dist/ e, se houver, o popup do WhatsApp.
+//   Testa todo form[data-form-id] de todas as páginas do dist/ e o popup do WhatsApp das páginas com formulário.
 // Playwright: usa o do site; se ele não tiver, aponte PLAYWRIGHT_DE para o package.json de um projeto que tenha.
-// - Bloqueia GTM/GA/Ads/Meta/Clarity; o n8n e o wa.me respondem por mock: nenhum lead sai da máquina.
+// - Bloqueia GTM/GA/Ads/Meta/Clarity; o n8n e o wa.me respondem por mock, e o navegador não resolve
+//   nenhum host externo: nenhum lead sai da máquina.
 // - Um mini-avaliador reproduz o GTM: a cada evento do site calcula as variáveis (cJS/dlv/cookie/awec),
 //   avalia os gatilhos CUSTOM_EVENT do container e lista as tags que disparariam.
 import { createRequire } from 'node:module';
@@ -26,14 +27,19 @@ const gatilhos = cv.trigger.filter((t) => t.type === 'CUSTOM_EVENT').map((t) => 
   conds: [...(t.customEventFilter || []), ...(t.filter || [])].map((f) => ({ type: f.type, a: p(f, 'arg0'), b: p(f, 'arg1') })) }));
 const tagsAtivas = cv.tag.filter((t) => !t.paused).map((t) => ({ name: t.name, fire: t.firingTriggerId }));
 
-const preview = spawn(process.execPath, [join(SITE, 'node_modules', 'astro', 'bin', 'astro.mjs'), 'preview', '--port', String(PORT), '--host', '127.0.0.1'], { cwd: SITE, stdio: 'ignore' });
-const encerrar = () => { preview.kill(); try { execSync(`lsof -ti tcp:${PORT} | xargs kill 2>/dev/null`); } catch {} };
+// ASTRO_PREVIEW_BACKGROUND: rodado por um agente de IA, o Astro 7 solta o preview em segundo plano e o
+// kill() não o alcança; --ignore-lock: não esbarra num preview que já esteja aberto no projeto
+const preview = spawn(process.execPath, [join(SITE, 'node_modules', 'astro', 'bin', 'astro.mjs'), 'preview', '--port', String(PORT), '--host', '127.0.0.1', '--ignore-lock'], { cwd: SITE, stdio: 'ignore', env: { ...process.env, ASTRO_PREVIEW_BACKGROUND: '1' } });
+const encerrar = () => { preview.kill(); try { execSync(`lsof -ti tcp:${PORT} | xargs kill 2>/dev/null`, { stdio: 'ignore' }); } catch {} };
 for (let i = 0; i < 50; i++) { try { await fetch(BASE); break; } catch { await new Promise((r) => setTimeout(r, 200)); } }
 
 let falhas = 0;
 const check = (ok, msg) => { console.log(`${ok ? '  ✓' : '  ✗'} ${msg}`); if (!ok) falhas++; };
 const BLOQUEAR = /googletagmanager\.com|google-analytics\.com|googleadservices\.com|doubleclick\.net|google\.com\/(ccm|pagead)|facebook\.(com|net)|clarity\.ms/;
-const browser = await chromium.launch();
+// trava extra: se um mock falhar, a requisição morre no DNS em vez de chegar ao n8n
+const browser = await chromium.launch({ args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] });
+// data sempre no futuro: o datepicker recusa datas anteriores a hoje
+const DATA = new Date(Date.now() + 30 * 864e5).toLocaleDateString('pt-BR');
 
 async function abrir(url) {
   const ctx = await browser.newContext();
@@ -102,13 +108,24 @@ async function formulario(url, formId, rotulo) {
   const f = `form[data-form-id="${formId}"]`;
   const tem = async (n) => (await page.locator(`${f} [name="${n}"]`).count()) > 0;
   if (await tem('empresa')) await page.fill(`${f} [name="empresa"]`, 'Agro Teste');
+  const temEmail = await tem('email'); // formulários de primeira dobra podem não pedir e-mail
   await page.fill(`${f} [name="nome"]`, ' Ana  Maria Souza ');
   await page.fill(`${f} [name="telefone"]`, '(17) 99754-6177');
-  await page.fill(`${f} [name="email"]`, 'Ana.Souza@Teste.com');
-  if (await tem('tipo_evento')) await page.selectOption(`${f} [name="tipo_evento"]`, 'Corporativo');
-  if (await tem('data_evento')) await page.$eval(`${f} [name="data_evento"]`, (el) => { el.value = '20/12/2026'; });
+  if (temEmail) await page.fill(`${f} [name="email"]`, 'Ana.Souza@Teste.com');
+  if (await tem('tipo_evento')) {
+    // as opções mudam de página para página
+    const tipo = page.locator(`${f} [name="tipo_evento"]`);
+    const temCorporativo = await tipo.locator('option', { hasText: /^Corporativo$/ }).count();
+    await tipo.selectOption(temCorporativo ? 'Corporativo' : { index: 1 });
+  }
+  if (await tem('data_evento')) await page.$eval(`${f} [name="data_evento"]`, (el, data) => { el.value = data; }, DATA);
   if (await tem('convidados')) await page.fill(`${f} [name="convidados"]`, '150');
   for (const s of await page.$$(`${f} select[required]`)) if (!(await s.inputValue())) await s.selectOption({ index: 1 });
+  // obrigatórios próprios de cada página (grupo, participantes...)
+  for (const el of await page.$$(`${f} input[required], ${f} textarea[required]`)) {
+    if (!(await el.inputValue())) await el.fill((await el.getAttribute('type')) === 'number' ? '50' : 'Teste');
+  }
+  const fonteDoForm = await page.getAttribute(f, 'data-fonte');
   // o Pixel cria o _fbp depois do carregamento: o site tem de ler no envio
   await page.evaluate(() => { document.cookie = '_fbp=fb.1.1700000000000.123456789;path=/'; });
   // clica no botão como o usuário (o template escuta o clique; sites mais antigos, o evento submit)
@@ -118,14 +135,16 @@ async function formulario(url, formId, rotulo) {
   check(!!a, 'form_submit disparou');
   if (!a) { await ctx.close(); return; }
   check(a.push.form_source === 'form' && !/Souza|99754/.test(JSON.stringify(a.push)), `form_submit com form_source=form e sem PII (${JSON.stringify(a.push)})`);
-  check(a.vars['cJS - Email'] === 'ana.souza@teste.com', `cJS - Email = ${a.vars['cJS - Email']}`);
+  if (temEmail) check(a.vars['cJS - Email'] === 'ana.souza@teste.com', `cJS - Email = ${a.vars['cJS - Email']}`);
+  else check(!a.vars['cJS - Email'], 'formulário sem campo de e-mail: cJS - Email vazio');
   check(a.vars['cJS - Telefone'] === '+5517997546177', `cJS - Telefone = ${a.vars['cJS - Telefone']}`);
   check(a.vars['cJS - First Name'] === 'ana' && a.vars['cJS - Last Name'] === 'maria souza', `nome = ${a.vars['cJS - First Name']} / ${a.vars['cJS - Last Name']}`);
-  check(a.vars['Dados Fornecidos pelo Usuário']?.email === 'ana.souza@teste.com', 'Dados Fornecidos pelo Usuário preenchida');
+  const dados = a.vars['Dados Fornecidos pelo Usuário'];
+  check(dados?.phone_number === '+5517997546177' && (!temEmail || dados.email === 'ana.souza@teste.com'), 'Dados Fornecidos pelo Usuário preenchida');
   check(a.vars['event_id_server'] && a.vars['event_id_server'] === hooks[0]?.event_id, `event_id igual no GTM e no n8n (${a.vars['event_id_server']})`);
   check(hooks[0]?.fbp === 'fb.1.1700000000000.123456789' && !!hooks[0]?.external_id, `payload do n8n com fbp, external_id e event_id (${hooks[0]?.fbp})`);
   check(hooks[0]?.utm_source === 'google' && hooks[0]?.utm_campaign === 'teste-gtm' && hooks[0]?.gclid === 'TESTE' && !!hooks[0]?.landing_page, 'payload do n8n com UTMs, gclid e landing_page em campos separados');
-  const fonteEsperada = `Landing page/${url.replace(/\//g, '') || 'home'}`;
+  const fonteEsperada = fonteDoForm || `Landing page/${url.replace(/\//g, '') || 'home'}`;
   check(hooks[0]?.Fonte === fonteEsperada, `Fonte só com o rótulo (${hooks[0]?.Fonte})`);
   check(a.vars['utm_source'] === 'google' && a.vars['utm_campaign'] === 'teste-gtm' && !!a.vars['cookie - _external_id'], 'UTMs e _external_id lidos dos cookies');
   check(a.tags.slice().sort().join() === LEAD, `tags: ${a.tags.join(' | ')}`);
@@ -134,13 +153,56 @@ async function formulario(url, formId, rotulo) {
   await ctx.close();
 }
 
+// respostas do popup pela pergunta exibida (a 1ª que casar); null = tocar na 1ª opção
+const RESPOSTAS = [
+  [/empresa/i, 'Agro Teste'], [/nome/i, 'Bruno Lima'], [/whatsapp/i, '17997546177'], [/e-mail/i, 'bruno@teste.com'],
+  [/tipo de evento/i, null], [/término/i, null], [/data/i, DATA], [/convidados/i, '150'],
+];
+
+async function popup(url) {
+  console.log(`\nPopup do WhatsApp (${url})`);
+  const { ctx, page, hooks, av } = await abrir(`${url}?utm_source=meta`);
+  await page.evaluate(() => { document.cookie = '_fbp=fb.1.1700000000000.123456789;path=/'; });
+  await page.click('#wa-toggle');
+  const c = await ultimo(av, 'whatsapp_click');
+  check(c?.push.click_type === 'abrir_popup' && c.tags.slice().sort().join() === CONTACT, `abrir popup → Contact (${c?.tags.join(' | ')})`);
+  for (let i = 0; i < 15; i++) {
+    await page.waitForSelector('#wa-inputbar:visible, .wa-cta', { timeout: 10000 });
+    if (await page.locator('.wa-cta').count()) break; // conversa encerrada
+    const pergunta = await page.textContent('#wa-inputbar-label');
+    const r = RESPOSTAS.find(([re]) => re.test(pergunta));
+    if (!r) throw new Error(`Pergunta do popup sem resposta no teste: ${pergunta}`);
+    if (r[1] === null) await page.click('#wa-chips .wa-chip >> nth=0');
+    else {
+      const campo = r[1] === DATA ? '#wa-input-date' : '#wa-input';
+      await page.fill(campo, r[1]);
+      await page.press(campo, 'Enter');
+    }
+    await page.waitForSelector('#wa-inputbar', { state: 'hidden' });
+  }
+  const a = await ultimo(av, 'form_submit');
+  check(a?.push.form_source === 'whatsapp' && !/Bruno|bruno/.test(JSON.stringify(a.push)), 'form_submit com form_source=whatsapp e sem PII');
+  check(a?.vars['cJS - Email'] === 'bruno@teste.com' && a?.vars['cJS - Telefone'] === '+5517997546177' && a?.vars['cJS - First Name'] === 'bruno', `PII do popup: ${a?.vars['cJS - Email']} ${a?.vars['cJS - Telefone']} ${a?.vars['cJS - First Name']}`);
+  check(a?.tags.slice().sort().join() === LEAD, `tags: ${a?.tags.join(' | ')}`);
+  check(!!a?.vars['event_id_server'] && a.vars['event_id_server'] === hooks[0]?.event_id, 'event_id igual no GTM e no n8n');
+  check(hooks[0]?.fbp === 'fb.1.1700000000000.123456789' && !!hooks[0]?.external_id, 'payload do popup com fbp e external_id');
+  check(hooks[0]?.utm_source === 'meta', 'payload do popup com utm_source em campo separado');
+  check(hooks[0]?.Fonte === `Landing page/${url.replace(/\//g, '') || 'home'}`, `Fonte do popup só com o rótulo (${hooks[0]?.Fonte})`);
+  await page.click('.wa-cta');
+  const cc = av.filter((x) => x.event === 'whatsapp_click').at(-1);
+  check(cc?.push.click_type === 'continuar_conversa' && cc.tags.join() === '03 | GA4 | whatsapp_click', `"Continuar no WhatsApp" → só GA4 (${cc?.tags.join(' | ')})`);
+  await ctx.close();
+}
+
 // páginas do dist/ e os formulários de cada uma (lidos do HTML gerado)
 const paginas = [];
 const varrer = (dir, rota) => { for (const e of readdirSync(dir, { withFileTypes: true })) {
   if (e.isDirectory()) varrer(join(dir, e.name), `${rota}${e.name}/`);
-  else if (e.name === 'index.html') {
+  else if (e.name.endsWith('.html') && e.name !== '404.html') {
+    // build.format 'directory' gera <rota>/index.html; 'file' gera <rota>.html
+    const url = e.name === 'index.html' ? rota : `${rota}${e.name.slice(0, -5)}`;
     const html = readFileSync(join(dir, e.name), 'utf8');
-    paginas.push({ rota, forms: [...html.matchAll(/data-form-id="([^"]+)"/g)].map((m) => m[1]), wa: html.includes('id="wa-toggle"') });
+    paginas.push({ rota: url, forms: [...html.matchAll(/data-form-id="([^"]+)"/g)].map((m) => m[1]), wa: html.includes('id="wa-toggle"') });
   } } };
 varrer(join(SITE, 'dist'), '/');
 
@@ -148,32 +210,12 @@ try {
   let n = 0;
   for (const pg of paginas) for (const id of new Set(pg.forms)) await formulario(pg.rota, id, `${++n}. Formulário`);
   if (!n) console.log('\n(nenhum form[data-form-id] no dist/)');
-  const comWa = paginas.find((pg) => pg.wa);
-  if (!comWa) { console.log('\n(sem popup do WhatsApp no dist/)'); throw 'fim'; }
-  console.log(`\nPopup do WhatsApp (${comWa.rota})`);
-  const { ctx, page, hooks, av } = await abrir(`${comWa.rota}?utm_source=meta`);
-  await page.evaluate(() => { document.cookie = '_fbp=fb.1.1700000000000.123456789;path=/'; });
-  await page.click('#wa-toggle');
-  const c = await ultimo(av, 'whatsapp_click');
-  check(c?.push.click_type === 'abrir_popup' && c.tags.slice().sort().join() === CONTACT, `abrir popup → Contact (${c?.tags.join(' | ')})`);
-  const responder = async (v) => { await page.waitForSelector('#wa-input:visible', { timeout: 8000 }); await page.fill('#wa-input', v); await page.keyboard.press('Enter'); };
-  await responder('Bruno Lima'); await responder('17997546177'); await responder('bruno@teste.com');
-  await page.waitForSelector('#wa-chips:visible .wa-chip'); await page.click('#wa-chips .wa-chip >> nth=0');
-  await page.waitForSelector('#wa-input-date:visible'); await page.fill('#wa-input-date', '20/12/2026'); await page.keyboard.press('Enter');
-  await page.waitForSelector('#wa-chips:visible .wa-chip'); await page.click('#wa-chips .wa-chip >> nth=1');
-  const a = await ultimo(av, 'form_submit');
-  check(a?.push.form_source === 'whatsapp' && !/Bruno|bruno/.test(JSON.stringify(a.push)), 'form_submit com form_source=whatsapp e sem PII');
-  check(a?.vars['cJS - Email'] === 'bruno@teste.com' && a?.vars['cJS - Telefone'] === '+5517997546177' && a?.vars['cJS - First Name'] === 'bruno', `PII do popup: ${a?.vars['cJS - Email']} ${a?.vars['cJS - Telefone']} ${a?.vars['cJS - First Name']}`);
-  check(a?.tags.slice().sort().join() === LEAD, `tags: ${a?.tags.join(' | ')}`);
-  check(a?.vars['event_id_server'] === hooks[0]?.event_id, 'event_id igual no GTM e no n8n');
-  check(hooks[0]?.fbp === 'fb.1.1700000000000.123456789' && !!hooks[0]?.external_id, 'payload do popup com fbp e external_id');
-  check(hooks[0]?.utm_source === 'meta', 'payload do popup com utm_source em campo separado');
-  check(hooks[0]?.Fonte === `Landing page/${comWa.rota.replace(/\//g, '') || 'home'}`, `Fonte do popup só com o rótulo (${hooks[0]?.Fonte})`);
-  await page.click('.wa-cta');
-  const cc = av.filter((x) => x.event === 'whatsapp_click').at(-1);
-  check(cc?.push.click_type === 'continuar_conversa' && cc.tags.join() === '03 | GA4 | whatsapp_click', `"Continuar no WhatsApp" → só GA4 (${cc?.tags.join(' | ')})`);
-  await ctx.close();
-} catch (e) { if (e !== 'fim') throw e; } finally {
+  // o roteiro do popup muda de página para página (empresa, tipos de evento): testa as que captam lead
+  const comWa = paginas.filter((pg) => pg.wa);
+  const alvos = comWa.filter((pg) => pg.forms.length);
+  if (!comWa.length) console.log('\n(sem popup do WhatsApp no dist/)');
+  for (const pg of alvos.length ? alvos : comWa.slice(0, 1)) await popup(pg.rota);
+} finally {
   await browser.close();
   encerrar();
 }
