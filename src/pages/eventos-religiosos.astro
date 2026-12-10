@@ -6,6 +6,7 @@ import { tipoEventoReligiososOptions } from '../scripts/lead-payload';
 const submitUrl = config.forms['lead-form']?.webhooks[0] ?? '';
 const project   = config.project_slug;
 const P = 'https://media.dmove.com.br/clients/sagrado-coracao/photos';
+const G = 'https://media.dmove.com.br/clients/casa-nos/photos'; // galeria
 const V = 'https://media.dmove.com.br/clients/sagrado-coracao/videos';
 const faq = [
   { pergunta: 'Qual é o número mínimo e máximo de pessoas que a Casa recebe?', resposta: 'A Casa Sagrado Coração de Jesus recebe grupos de 10 a 130 pessoas, conforme o formato do encontro e a estrutura necessária.' },
@@ -171,15 +172,15 @@ const faq = [
       <p class="er-galeria__dica er-revela er-atraso-1"><span class="er-so-desktop">Clique nas fotos para ampliar</span><span class="er-so-mobile">Deslize para ver mais <br />e toque para ampliar</span></p>
     </div>
     <div class="er-mosaico er-revela" data-mosaico>
-      <button class="er-mosaico__item" type="button" style="grid-area:a;--i:0" aria-label="Ampliar foto: Palestra no auditório"><img src={`${P}/galeria-01-palestra-auditorio.webp`} alt="Grupo reunido no auditório durante palestra de retiro" width="1600" height="1066" loading="lazy" /></button>
-      <button class="er-mosaico__item" type="button" style="grid-area:b;--i:1" aria-label="Ampliar foto: Capela"><img src={`${P}/galeria-02-capela.webp`} alt="Capela com bancos de madeira e parede amarela com o Sagrado Coração" width="1050" height="1400" loading="lazy" /></button>
-      <button class="er-mosaico__item" type="button" style="grid-area:c;--i:2" aria-label="Ampliar foto: Jardim e quiosque"><img src="/images/galeria-03-jardim-quiosque.webp" alt="Jardim arborizado com quiosque e gramado" width="1200" height="800" loading="lazy" /></button>
-      <button class="er-mosaico__item" type="button" style="grid-area:d;--i:3" aria-label="Ampliar foto: Pátio da fonte"><img src={`${P}/galeria-08-patio-fonte.webp`} alt="Pátio interno com fonte visto de cima" width="1600" height="1066" loading="lazy" /></button>
-      <button class="er-mosaico__item" type="button" style="grid-area:e;--i:4" aria-label="Ampliar foto: Salão de lanche"><img src={`${P}/galeria-04-sala-de-lanche.webp`} alt="Salão amplo com teto de madeira, janelas e mesas para lanche" width="1050" height="1400" loading="lazy" /></button>
-      <button class="er-mosaico__item" type="button" style="grid-area:f;--i:5" aria-label="Ampliar foto: Refeitório"><img src={`${P}/galeria-05-refeitorio-com-grupo.webp`} alt="Participantes de um encontro almoçando no refeitório" width="1600" height="1066" loading="lazy" /></button>
-      <button class="er-mosaico__item" type="button" style="grid-area:g;--i:6" aria-label="Ampliar foto: Recepção"><img src={`${P}/galeria-06-recepcao.webp`} alt="Recepção com sofás, plantas e imagem de Santa Cabrini" width="1600" height="1066" loading="lazy" /></button>
-      <button class="er-mosaico__item" type="button" style="grid-area:h;--i:7" aria-label="Ampliar foto: Sala de estar"><img src={`${P}/galeria-09-sala-de-estar.webp`} alt="Sala de estar ampla com sofás e janelas para o jardim" width="1600" height="1066" loading="lazy" /></button>
-      <button class="er-mosaico__item" type="button" style="grid-area:i;--i:8" aria-label="Ampliar foto: Formação em grupo"><img src={`${P}/galeria-07-encontro-auditorio.webp`} alt="Participantes atentos durante formação no auditório" width="1600" height="1066" loading="lazy" /></button>
+      <button class="er-mosaico__item" type="button" style="grid-area:a;--i:0" aria-label="Ampliar foto: Jardim e quiosque"><img src={`${G}/galeria_corp_8.webp`} alt="Jardim arborizado com quiosque e gramado" width="2048" height="1365" loading="lazy" /></button>
+      <button class="er-mosaico__item" type="button" style="grid-area:b;--i:1" aria-label="Ampliar foto: Capela"><img src={`${G}/galeria_corp_5.webp`} alt="Capela com bancos de madeira e parede amarela com o Sagrado Coração" width="1536" height="2048" loading="lazy" /></button>
+      <button class="er-mosaico__item" type="button" style="grid-area:c;--i:2" aria-label="Ampliar foto: Auditório"><img src={`${G}/galeria_corp_2.webp`} alt="Auditório com corredor central, cadeiras e palco ao fundo" width="1536" height="2048" loading="lazy" /></button>
+      <button class="er-mosaico__item" type="button" style="grid-area:d;--i:3" aria-label="Ampliar foto: Sala de estar"><img src={`${G}/galeria_corp_6.webp`} alt="Sala de estar ampla com sofás e portas de vidro para o jardim" width="2048" height="1365" loading="lazy" /></button>
+      <button class="er-mosaico__item" type="button" style="grid-area:e;--i:4" aria-label="Ampliar foto: Salão"><img src={`${G}/galeria_corp_4.webp`} alt="Salão com teto de madeira, janelas amplas, mesas redondas e cadeiras" width="1536" height="2048" loading="lazy" /></button>
+      <button class="er-mosaico__item" type="button" style="grid-area:f;--i:5" aria-label="Ampliar foto: Recepção"><img src={`${G}/galeria_corp_7.webp`} alt="Recepção com sofás, plantas e imagem de Santa Cabrini" width="2048" height="1365" loading="lazy" /></button>
+      <button class="er-mosaico__item" type="button" style="grid-area:g;--i:6" aria-label="Ampliar foto: Sala de formação"><img src={`${G}/galeria_corp_3.webp`} alt="Sala de formação com carteiras e mesa à frente" width="1536" height="2048" loading="lazy" /></button>
+      <button class="er-mosaico__item" type="button" style="grid-area:h;--i:7" aria-label="Ampliar foto: Salão de encontros"><img src={`${G}/galeria_corp_1.webp`} alt="Salão com fileiras de cadeiras e janela com cortinas" width="1536" height="2048" loading="lazy" /></button>
+      <button class="er-mosaico__item" type="button" style="grid-area:i;--i:8" aria-label="Ampliar foto: Pátio da fonte"><img src={`${G}/galeria_corp_9.webp`} alt="Pátio interno com fonte visto de cima" width="2048" height="1365" loading="lazy" /></button>
     </div>
   </div>
 
